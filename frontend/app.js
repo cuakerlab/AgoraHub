@@ -111,6 +111,7 @@ async function loadProjectsAndInit() {
     activeProject = null;
     tasks = [];
     messages = [];
+    resetDrawer();
     setViewMode("lobby");
   }
 }
@@ -124,10 +125,9 @@ async function refreshProjectList() {
 async function switchProject(projectId) {
   const detail = await apiFetch(`/api/projects/${projectId}`, { method: "GET" });
   activeProject = detail.project;
-  selectedTaskId = null;
   replyToMsg = null;
   document.getElementById("replyBanner").classList.remove("active");
-  document.getElementById("nodeDrawer").classList.remove("open");
+  resetDrawer();
 
   if (window.location.pathname !== `/p/${projectId}`) {
     window.history.replaceState(null, "", `/p/${projectId}`);
@@ -500,13 +500,35 @@ async function releaseTask(taskId) {
   }
 }
 
+function resetDrawer() {
+  selectedTaskId = null;
+  const drawer = document.getElementById("nodeDrawer");
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+  document.getElementById("drawerTaskId").textContent = "";
+  document.getElementById("drawerTitle").textContent = "";
+  document.getElementById("drawerStatusChip").textContent = "";
+  document.getElementById("drawerEpochChip").textContent = "";
+  document.getElementById("drawerDispatchMeta").textContent = "";
+  document.getElementById("drawerDispatchUrl").textContent = "";
+  document.getElementById("drawerDispatchActions").innerHTML = "";
+  document.getElementById("drawerInstVer").textContent = "";
+  document.getElementById("drawerInstruction").textContent = "";
+  document.getElementById("drawerHumanPrompt").value = "";
+  document.getElementById("drawerScopeHint").textContent = "";
+  document.getElementById("drawerAssignee").textContent = "";
+  document.getElementById("drawerTimeline").innerHTML = "";
+}
+
 function openDrawer(id) {
   selectedTaskId = id;
   const t = tasks.find((x) => x.id === id);
   if (!t) return;
   renderDag();
   renderDrawer(t);
-  document.getElementById("nodeDrawer").classList.add("open");
+  const drawer = document.getElementById("nodeDrawer");
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
 }
 
 function renderDrawer(t) {
@@ -731,8 +753,7 @@ async function deleteTask(taskId) {
       { method: "DELETE" }
     );
     if (selectedTaskId === taskId) {
-      selectedTaskId = null;
-      document.getElementById("nodeDrawer").classList.remove("open");
+      resetDrawer();
     }
     await refreshActiveProjectData();
     showToast(`已删除步骤 ${taskId} 并重新桥接依赖`);
@@ -877,8 +898,10 @@ document.getElementById("btnEmptyCopyGuide").onclick = () => {
   copyText(buildProjectLaunchPrompt(activeProject), "已复制本项目规划启动 Prompt");
 };
 
-document.getElementById("btnCloseDrawer").onclick = () =>
-  document.getElementById("nodeDrawer").classList.remove("open");
+document.getElementById("btnCloseDrawer").onclick = () => {
+  resetDrawer();
+  renderDag();
+};
 document.getElementById("btnCollapseCharter").onclick = () => {
   document.getElementById("workspace").classList.toggle("charter-collapsed");
   setTimeout(() => drawEdges(document.getElementById("dagBoard"), document.getElementById("dagSvg")), 220);
